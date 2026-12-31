@@ -1,6 +1,18 @@
 ---
-# defaults file for sa-erlang see https://www.erlang-solutions.com/resources/download.html
-  role_dir: "{{role_path}}"
-  erlang_package: erlang # esl-erlang
+# defaults file for sa-erlang-elixir
+role_dir: "{{ role_path }}"
 
-  option_install_elixir: true
+# VERSION POLICY (boilerplate §2i): installs are DISTRO-TRACKED since this
+# port. The legacy apt source — the Erlang Solutions repository at
+# packages.erlang-solutions.com plus the dl.bintray.com era (bintray shut
+# down in 2021) — is DEAD and was dropped. Erlang and Elixir now install
+# from distro repos (apt on Debian/Ubuntu, apk on Alpine), so the versions
+# are frozen per-distro by design and the erlang/elixir packages stay
+# ABI-matched (the distro elixir package Depends on the matching erlang).
+# Observed spread (2026-12): OTP 25 / Elixir 1.14 (Ubuntu 24.04, Alpine
+# 3.18), OTP 27 / Elixir 1.18 (Debian 13, Ubuntu 26.04). Current upstream is
+# Erlang/OTP 29 and Elixir 1.20.5 — see README "Version policy".
+erlang_package: erlang  # esl-erlang (the Erlang Solutions monolith) is gone
+erlang_additional_packages: []
+
+option_install_elixir: true

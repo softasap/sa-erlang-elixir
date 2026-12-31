@@ -1,0 +1,100 @@
+---
+# Verify sa-erlang-elixir (docker): same shape as default — package presence,
+# OTP release report, and the GOLD round-trip (erl computes sum 1..100;
+# elixir recomputes a sha256 of a control-side payload). No systemd-dependent
+# assertions: this role manages no services.
+- name: Verify sa-erlang-elixir installation (docker)
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Verify | Collect installed package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert erlang package present
+      ansible.builtin.assert:
+        that:
+          - "'erlang' in ansible_facts.packages"
+        fail_msg: "erlang package is not installed"
+        success_msg: "erlang package is installed"
+
+    - name: Verify | Assert elixir package present
+      ansible.builtin.assert:
+        that:
+          - "'elixir' in ansible_facts.packages"
+        fail_msg: "elixir package is not installed"
+        success_msg: "elixir package is installed"
+
+    - name: Verify | erl reports the OTP release
+      ansible.builtin.command:
+        argv:
+          - erl
+          - -noshell
+          - -eval
+          - 'io:format("~s~n",[erlang:system_info(otp_release)]),halt().'
+      changed_when: false
+      register: erlang_otp
+
+    - name: Verify | Assert OTP release is reported
+      ansible.builtin.assert:
+        that:
+          - erlang_otp.stdout | trim is match('^[0-9]+$')
+        fail_msg: "erl did not report an OTP release (got '{{ erlang_otp.stdout }}')"
+        success_msg: "erl OTP release: {{ erlang_otp.stdout | trim }}"
+
+    - name: Verify | erl functional check (sum 1..100)
+      ansible.builtin.command:
+        argv:
+          - erl
+          - -noshell
+          - -eval
+          - 'io:format("~s~n",[integer_to_list(lists:sum(lists:seq(1,100)))]),halt().'
+      changed_when: false
+      register: erlang_sum
+
+    - name: Verify | Assert erl computed 5050
+      ansible.builtin.assert:
+        that:
+          - erlang_sum.stdout | trim == '5050'
+        fail_msg: "erl sum(1..100) != 5050 (got '{{ erlang_sum.stdout | trim }}')"
+        success_msg: "erl executed code — sum(1..100) == 5050"
+
+    - name: Verify | elixir reports version
+      ansible.builtin.command: elixir --version
+      changed_when: false
+      register: elixir_version
+
+    - name: Verify | Generate gold payload
+      ansible.builtin.set_fact:
+        gold_payload: "erlang-elixir-gold-{{ inventory_hostname }}"
+
+    - name: Verify | Compute expected sha256 on the control side
+      ansible.builtin.set_fact:
+        gold_expected_hash: "{{ gold_payload | hash('sha256') }}"
+
+    - name: Verify | GOLD elixir recomputes the sha256 of the payload
+      ansible.builtin.command:
+        argv:
+          - elixir
+          - -e
+          - 'IO.puts(:crypto.hash(:sha256, "{{ gold_payload }}") |> Base.encode16(case: :lower))'
+      changed_when: false
+      register: elixir_gold
+
+    - name: Verify | Assert elixir hash matches the control-side value
+      ansible.builtin.assert:
+        that:
+          - elixir_gold.stdout | trim == gold_expected_hash
+        fail_msg: "elixir sha256 {{ elixir_gold.stdout | trim }} != control-side {{ gold_expected_hash }}"
+        success_msg: "elixir GOLD round-trip OK — recomputed sha256 matches control side"
+
+    - name: Verify | Report installed versions
+      ansible.builtin.debug:
+        msg:
+          - "Erlang OTP: {{ erlang_otp.stdout | trim }} ({{ ansible_distribution }} {{ ansible_distribution_version }})"
+          - "Elixir: {{ elixir_version.stdout_lines[1] | default(elixir_version.stdout) }}"

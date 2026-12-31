@@ -1,0 +1,5 @@
+---
+roles:
+  - name: softasap.sa-erlang-elixir
+    src: https://github.com/softasap/sa-erlang-elixir.git
+    version: master

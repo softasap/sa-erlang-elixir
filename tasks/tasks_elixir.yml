@@ -1,18 +1,16 @@
 ---
-  - name: ELIXIR | Add signing key
-    apt_key: url=https://packages.erlang-solutions.com/ubuntu/erlang_solutions.asc state=present
-    become: yes
-    tags:
-      - elixir
-
-  - name: ELIXIR | Add custom repository
-    apt_repository: repo="deb https://packages.erlang-solutions.com/{{ansible_distribution | lower}} {{ ansible_distribution_release | lower }} contrib"  state=present
-    become: yes
-    tags:
-      - elixir
-
-  - name: ELIXIR | Install main package
-    apt: pkg=elixir update_cache=yes state=present
-    become: yes
-    tags:
-      - elixir
+# Elixir, distro-tracked. Replaces the dead Erlang Solutions apt repo. The
+# distro `elixir` package Depends on the matching distro erlang, so the
+# language stays ABI-matched to the Erlang installed above. Not packaged on
+# EL (Rocky 9) — that platform is out of the molecule matrix for this role.
+- name: ELIXIR | Install main package (distro)
+  ansible.builtin.package:
+    name: elixir
+    state: present
+  become: true
+  register: elixir_install
+  retries: 3
+  delay: 15
+  until: elixir_install is not failed
+  tags:
+    - elixir
