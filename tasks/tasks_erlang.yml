@@ -1,25 +1,26 @@
 ---
-  - name: ERLANG | Add signing key
-    apt_key: url=https://packages.erlang-solutions.com/ubuntu/erlang_solutions.asc state=present
-    become: yes
-    tags:
-      - erlang
+# Erlang/OTP, distro-tracked. Replaces the dead Erlang Solutions apt repo
+# (packages.erlang-solutions.com / dl.bintray.com — bintray shut down 2021).
+# The `erlang` package name is valid on every supported family (apt on
+# Debian/Ubuntu, apk on Alpine); the scenario converge pre-tasks refresh the
+# package index before this runs. See README "Version policy".
+- name: ERLANG | Install main package (distro)
+  ansible.builtin.package:
+    name: "{{ erlang_package }}"
+    state: present
+  become: true
+  register: erlang_install
+  retries: 3
+  delay: 15
+  until: erlang_install is not failed
+  tags:
+    - erlang
 
-  - name: ERLANG | Add custom repository
-    apt_repository: repo="deb https://packages.erlang-solutions.com/{{ansible_distribution | lower}} {{ ansible_distribution_release | lower }} contrib"  state=present
-    become: yes
-    tags:
-      - erlang
-
-  - name: ERLANG | Install main package
-    apt: pkg="{{erlang_package | default('erlang')}}" update_cache=yes state=present
-    become: yes
-    tags:
-      - erlang
-
-  - name: ERLANG | install additional packages, if any
-    apt: pkg="{{ item }}" state="present"
-    with_items: "{{erlang_additional_packages | default([])}}"
-    become: yes
-    tags:
-      - erlang
+- name: ERLANG | Install additional packages, if any
+  ansible.builtin.package:
+    name: "{{ erlang_additional_packages }}"
+    state: present
+  become: true
+  when: (erlang_additional_packages | default([])) | length > 0
+  tags:
+    - erlang
