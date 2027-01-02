@@ -1,6 +1,8 @@
 ---
-# tasks file for sa-erlang
-  - include_tasks: tasks_erlang.yml
+# tasks file for sa-erlang-elixir
+- name: Include erlang tasks
+  ansible.builtin.include_tasks: tasks_erlang.yml
 
-  - include_tasks: tasks_elixir.yml
-    when: option_install_elixir
+- name: Include elixir tasks
+  ansible.builtin.include_tasks: tasks_elixir.yml
+  when: option_install_elixir

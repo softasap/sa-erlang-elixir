@@ -1,2 +1,3 @@
 ---
-# handlers file for sa-erlang
+# handlers file for sa-erlang-elixir
+# (none: this role installs language runtimes, it manages no services)
